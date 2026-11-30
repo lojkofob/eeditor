@@ -1602,7 +1602,7 @@ function WebGLRenderer() {
 
         _scissStack.a = [];
 
-        __projectObject(object, _currentRenderList, _scissStack);
+        __projectObject(object, _currentRenderList, _scissStack, 0, object.__parent);
 
         _currentRenderList.sort(renderer.__sorting);
 
