@@ -2490,6 +2490,7 @@ mergeObj(NodePrototype, {
             __imgRepeatY: [0],
 
             __onTapHighlight: [0, undefined],
+            __highlightMult: [0, undefined],
 
             __uniforms(list) {
                 if ($find(list, (vv) => {
