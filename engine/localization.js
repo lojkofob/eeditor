@@ -77,8 +77,10 @@ var localizationDict,
 , __loc_cache = {}
 , __check_lang_o = l => options.__supportedLangs[l] ? __loc_cache[l] = options.__supportedLangs[l] : 0
 , __check_lang_a = l => inArray(l, options.__supportedLangs) ? __loc_cache[l] = l : 0
-, getUserSavedLanguage = a => get1(PlayerState, 'lang') || LocalGetKey('lang')
-, setUserSavedLanguage = lang => { set(PlayerState, 'lang', lang); LocalSetKey('lang', lang) }
+, gkey = s => options.project_id ? options.project_id + ':' + s : s
+, __lang_key = 'lang'
+, getUserSavedLanguage = a => get1(PlayerState, __lang_key) || LocalGetKey(gkey(__lang_key)) || LocalGetKey(__lang_key)
+, setUserSavedLanguage = lang => { set(PlayerState, __lang_key, lang); LocalSetKey(gkey(__lang_key), lang) }
 
 , __checkUserLanguage = l => {
     if (l) {

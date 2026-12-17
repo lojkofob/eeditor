@@ -1044,9 +1044,9 @@ var tablesCache = {},
                         l[1] = getUserLanguage();
                     }
 
-                    var lang = l[1];
+                    var lang = l[1], supportedLangs = options.__supportedLangs;
 
-                    if (options.__supportedLangs.indexOf(lang) < 0) {
+                    if (isArray(supportedLangs) ? supportedLangs.indexOf(lang) < 0 : !supportedLangs[lang]) {
                         lang = options.__defaultLang || 'en';
                     }
 
