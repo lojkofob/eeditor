@@ -1,9 +1,25 @@
 
 function wrapFunctionInTryCatch(fn) { return fn }
 
+var undefinedType = typeof undefined, _undefined = undefined
+    , _bowser = typeof bowser == undefinedType ? 0 : bowser
+    , _localStorage
+    , __document = document, __window = window, __navigator = __window.navigator, __mraid
+    , M = Math, sign = M.sign || function (x) { return (x < 0) ? - 1 : (x > 0) ? 1 : + x; }
+    , acos = M.acos, mmax = M.max, mmin = M.min, floor = M.floor, abs = M.abs, ceil = M.ceil, trunc = M.trunc
+    , LN2 = M.LN2, tan = M.tan, atan = M.atan, log = M.log, atan2 = M.atan2, asin = M.asin
+    , random = M.random, sqrt = M.sqrt, pow = M.pow, sqrt = M.sqrt, sin = M.sin, cos = M.cos, PI = M.PI, PI2 = PI / 2
+    , EPSILON = Number.EPSILON || pow(2, - 52), round = M.round, imul = M.imul
+    , ONE_SECOND = 1000, ONE_MINUTE = ONE_SECOND * 60, ONE_HOUR = ONE_MINUTE * 60, ONE_DAY = ONE_HOUR * 24
+    , DEG2RAD = PI / 180
+    , RAD2DEG = 180 / PI
+    , ONE_MINUTE_IN_SECONDS = 60
+    , ONE_HOUR_IN_SECONDS = 60 * ONE_MINUTE_IN_SECONDS
+    , ONE_DAY_IN_SECONDS = 24 * ONE_HOUR_IN_SECONDS
+    , ONE_WEEK_IN_SECONDS = 7 * ONE_DAY_IN_SECONDS;
+
 
 //vars to not obfuscate 
-
 //events
 var EDM = createDeobfuscatingMap({
     ____onTap: 1,
@@ -21,11 +37,6 @@ var EDM = createDeobfuscatingMap({
     , projectionMatrix = "projectionMatrix";
 
 
-var undefinedType = typeof undefined, _undefined = undefined;
-
-
-var _bowser = typeof bowser == undefinedType ? 0 : bowser;
-
 // iPadOS 13+: Safari на iPad по умолчанию шлёт userAgent Mac, и bowser видит «mac».
 // Отличаем по сенсорному экрану: у настоящего Mac maxTouchPoints = 0.
 if (_bowser && _bowser.mac && get1(__navigator, 'maxTouchPoints') > 1) {
@@ -33,8 +44,6 @@ if (_bowser && _bowser.mac && get1(__navigator, 'maxTouchPoints') > 1) {
     _bowser.ios = _bowser.tablet = true;
     _bowser.iosdevice = 'ipad';
 }
-
-var _localStorage
 
 try {
     _localStorage = typeof localStorage != undefinedType ? localStorage : 0;
@@ -47,6 +56,7 @@ try {
 function ifdef(a, b) {
     return a === undefined ? b : a;
 }
+
 function ifdefa() {
     for (var i = 0; i < arguments.length; i++) {
         if (arguments[i] !== undefined) return arguments[i];
@@ -255,19 +265,6 @@ if (_bowser.android || _bowser.mobile || _bowser.ios) {
 
 //endcheats
 
-var M = Math, __document = document, __window = window, __navigator = __window.navigator, __mraid
-    sign = M.sign || function (x) { return (x < 0) ? - 1 : (x > 0) ? 1 : + x; },
-    acos = M.acos, mmax = M.max, mmin = M.min, floor = M.floor, abs = M.abs, ceil = M.ceil, trunc = M.trunc,
-    LN2 = M.LN2, tan = M.tan, atan = M.atan, log = M.log, atan2 = M.atan2, asin = M.asin,
-    random = M.random, sqrt = M.sqrt, pow = M.pow, sqrt = M.sqrt, sin = M.sin, cos = M.cos, PI = M.PI, PI2 = PI / 2,
-    EPSILON = Number.EPSILON || pow(2, - 52), round = M.round, imul = M.imul,
-    ONE_SECOND = 1000, ONE_MINUTE = ONE_SECOND * 60, ONE_HOUR = ONE_MINUTE * 60, ONE_DAY = ONE_HOUR * 24,
-    DEG2RAD = PI / 180,
-    RAD2DEG = 180 / PI,
-    ONE_MINUTE_IN_SECONDS = 60,
-    ONE_HOUR_IN_SECONDS = 60 * ONE_MINUTE_IN_SECONDS,
-    ONE_DAY_IN_SECONDS = 24 * ONE_HOUR_IN_SECONDS,
-    ONE_WEEK_IN_SECONDS = 7 * ONE_DAY_IN_SECONDS;
 
 var ObjectDefineProperties = Object.defineProperties, ObjectDefineProperty = Object.defineProperty, ObjectCreate = Object.create;
 
