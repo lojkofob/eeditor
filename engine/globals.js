@@ -36,15 +36,6 @@ var EDM = createDeobfuscatingMap({
     , mw = "mw"
     , projectionMatrix = "projectionMatrix";
 
-
-// iPadOS 13+: Safari на iPad по умолчанию шлёт userAgent Mac, и bowser видит «mac».
-// Отличаем по сенсорному экрану: у настоящего Mac maxTouchPoints = 0.
-if (_bowser && _bowser.mac && get1(__navigator, 'maxTouchPoints') > 1) {
-    delete _bowser.mac;
-    _bowser.ios = _bowser.tablet = true;
-    _bowser.iosdevice = 'ipad';
-}
-
 try {
     _localStorage = typeof localStorage != undefinedType ? localStorage : 0;
 } catch (err) {
@@ -143,6 +134,14 @@ var get = getDeepFieldFromObject
     , get2 = (a, b, c) => a ? get1(a[b], c) : _undefined
     , get3 = (a, b, c, d) => a ? get2(a[b], c, d) : _undefined;
 
+    
+// iPadOS 13+: Safari на iPad по умолчанию шлёт userAgent Mac, и bowser видит «mac».
+// Отличаем по сенсорному экрану: у настоящего Mac maxTouchPoints = 0.
+if (_bowser && _bowser.mac && get1(__navigator, 'maxTouchPoints') > 1) {
+    delete _bowser.mac;
+    _bowser.ios = _bowser.tablet = true;
+    _bowser.iosdevice = 'ipad';
+}
 
 var consoleError = function () { }, consoleWarn = function () { }, consoleLog = function () { }, consoleDebug = function () { };
 //cheats
