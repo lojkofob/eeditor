@@ -10,8 +10,8 @@ var _fontTestString = "AVWBESbswy/*-1";
 
 var shouldUseNativeLoader = (function () {
     if (__document.fonts && __document.fonts.add && isFunction(__window.FontFace)) {
-        if (/Apple/.test(__window.navigator.vendor)) {
-            var match = /AppleWebKit\/([0-9]+)(?:\.([0-9]+))(?:\.([0-9]+))/.exec(__window.navigator.userAgent);
+        if (/Apple/.test(__navigator.vendor)) {
+            var match = /AppleWebKit\/([0-9]+)(?:\.([0-9]+))(?:\.([0-9]+))/.exec(__navigator.userAgent);
             return match ? parseInt(match[1], 10) >= 603 : 1;
         }
         return 1;

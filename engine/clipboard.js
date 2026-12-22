@@ -37,7 +37,7 @@ function fallbackCopyTextToClipboard(text) {
 
 function getClipboardPermission(onSuccess, onFail) {
     try { 
-        navigator.permissions.query( { name: "clipboard-read" } ).then(result => {
+        __navigator.permissions.query( { name: "clipboard-read" } ).then(result => {
             if( result.state != 'denied' ) {
                 try { 
                     onSuccess && onSuccess()
@@ -55,7 +55,7 @@ function getClipboardPermission(onSuccess, onFail) {
 
 function readTextFromClipboard(onSuccess, onFail) {
     getClipboardPermission(a => {
-        navigator.clipboard.readText().then(onSuccess, onFail);
+        __navigator.clipboard.readText().then(onSuccess, onFail);
     }, onFail)
 }
 
@@ -67,7 +67,7 @@ function readDataFromClipboard(onSuccess, onFail) {
         else {
             if (ex) consoleError(ex); 
             try { 
-                navigator.clipboard.readText().then(onSuccess, onFail);
+                __navigator.clipboard.readText().then(onSuccess, onFail);
             } catch(ex) {
                 onFail && onFail(ex);
             }
@@ -76,7 +76,7 @@ function readDataFromClipboard(onSuccess, onFail) {
 
     getClipboardPermission(a => {
 
-        navigator.clipboard.read().then(item_list => {
+        __navigator.clipboard.read().then(item_list => {
             try {
                 console.log( item_list );
                 function findByType(t) {
@@ -138,7 +138,7 @@ function readDataFromClipboard(onSuccess, onFail) {
 
 
 function copyTextToClipboard(inputText, onSuccess, onFail) {
-    try { navigator.clipboard.writeText(inputText).then(onSuccess, onFail); } catch (ex) {
+    try { __navigator.clipboard.writeText(inputText).then(onSuccess, onFail); } catch (ex) {
         try { fallbackCopyTextToClipboard(inputText) ? onSuccess && onSuccess() : onFail && onFail(); } catch (ex) { 
             onFail && onFail(ex);
         }

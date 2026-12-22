@@ -1030,8 +1030,8 @@ var Gamepads = makeClass(function () {
 
     __update() {
         var t = this;
-        if (!t.__haveEvents) {
-            $each(navigator.getGamepads(), gamepad => {
+        if (!t.__haveEvents && __navigator) {
+            $each(__navigator.getGamepads(), gamepad => {
                 // Can be null if disconnected during the session
                 if (gamepad) {
                     if (gamepad.index in this.__devices) {

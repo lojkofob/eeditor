@@ -634,8 +634,8 @@ var tablesCache = {},
                 case TASKS_FONT:
                     var waitsForRealLoad;
                     if (isArray(data)) {
-                        data = data[0];
                         waitsForRealLoad = data[1];
+                        data = data[0];
                     }
 
                     if (getCachedData(data) == data) {

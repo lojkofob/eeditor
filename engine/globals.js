@@ -26,6 +26,14 @@ var undefinedType = typeof undefined, _undefined = undefined;
 
 var _bowser = typeof bowser == undefinedType ? 0 : bowser;
 
+// iPadOS 13+: Safari на iPad по умолчанию шлёт userAgent Mac, и bowser видит «mac».
+// Отличаем по сенсорному экрану: у настоящего Mac maxTouchPoints = 0.
+if (_bowser && _bowser.mac && get1(__navigator, 'maxTouchPoints') > 1) {
+    delete _bowser.mac;
+    _bowser.ios = _bowser.tablet = true;
+    _bowser.iosdevice = 'ipad';
+}
+
 var _localStorage
 
 try {
@@ -247,7 +255,7 @@ if (_bowser.android || _bowser.mobile || _bowser.ios) {
 
 //endcheats
 
-var M = Math, __document = document, __window = window, __mraid,
+var M = Math, __document = document, __window = window, __navigator = __window.navigator, __mraid
     sign = M.sign || function (x) { return (x < 0) ? - 1 : (x > 0) ? 1 : + x; },
     acos = M.acos, mmax = M.max, mmin = M.min, floor = M.floor, abs = M.abs, ceil = M.ceil, trunc = M.trunc,
     LN2 = M.LN2, tan = M.tan, atan = M.atan, log = M.log, atan2 = M.atan2, asin = M.asin,
