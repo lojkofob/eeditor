@@ -178,6 +178,18 @@ mergeObj(NodePrototype, {
 
     isNode: 1,
 
+    // moved / changed: matrices, the parent's layout ('o' size counts the children's offsets), shallow update();
+    // __needUpdateDeep is not touched - a deep update requested before (__visible, size of a child) stays requested.
+    // __viewable = 2: recheck the culling - the renderer skips a non-viewable node before its update() and matrix
+    ____markDirtyMatrix() {
+        var t = this, parent = t.__parent;
+        if (parent) {
+            parent.__dirty = 4;
+        }
+        t.__viewable = 2;
+        t.__matrixNeedsUpdate = t.__matrixWorldNeedsUpdate = t.__needUpdate = 1;
+    },
+
     __updateMatrixWorld(force, scrollUpdate) {
 
         var t = this;
@@ -2837,7 +2849,8 @@ mergeObj(NodePrototype, {
                     __propertyBinding: undefined,
                     __tooltip: undefined,
 
-                    __onTapHighlight: undefined
+                    __onTapHighlight: undefined,
+                    __highlightMult: undefined
 
                 }, t.__selfProperties);
 
@@ -3468,8 +3481,7 @@ var NodeCloneProperties = {
             get() { return this.__offset.x; }, set(v) {
                 if (v != this.__offset.x) {
                     this.__offset.x = v;
-                    this.__dirty = 3;
-                    this.__needUpdateDeep = 0;
+                    this.____markDirtyMatrix();
                     //multiclass
                     if (!__propertiesAppliedByClass) this.__selfProperties.__ofs = this.__offset.__clone();
                     //unmulticlass
@@ -3480,8 +3492,7 @@ var NodeCloneProperties = {
             get() { return this.__offset.y; }, set(v) {
                 if (v != this.__offset.y) {
                     this.__offset.y = v;
-                    this.__dirty = 3;
-                    this.__needUpdateDeep = 0;
+                    this.____markDirtyMatrix();
                     //multiclass
                     if (!__propertiesAppliedByClass) this.__selfProperties.__ofs = this.__offset.__clone();
                     //unmulticlass
@@ -3522,8 +3533,7 @@ var NodeCloneProperties = {
                     }
                     //unmulticlass
 
-                    this.__dirty = 3;
-                    this.__needUpdateDeep = 0;
+                    this.____markDirtyMatrix();
                 }
 
             }
@@ -4090,10 +4100,7 @@ var NodeCloneProperties = {
         __dirty: {
             set(v) {
                 var t = this, parent = t.__parent;
-                //debug
-                if (t.__dirtyUpdateDebug && v)
-                    debugger;
-                //undebug
+                
                 if (v > 3) {
 
                     var psz = t.____size;
@@ -4111,14 +4118,7 @@ var NodeCloneProperties = {
 
                 } else
                     if (v == 3) {
-                        if (parent) {
-                            parent.__dirty = 4;
-                            t.__viewable = 2;
-                            t.__matrixNeedsUpdate = t.__matrixWorldNeedsUpdate = 1;
-                        } else {
-                            t.__viewable = 2;
-                            t.__matrixNeedsUpdate = t.__matrixWorldNeedsUpdate = 1;
-                        }
+                        t.____markDirtyMatrix();
                     }
 
                 if (v >= 2) {
@@ -5403,6 +5403,18 @@ var NodeCloneProperties = {
                     this.__minimalTapArea = 20;
                 }
                 //endcheats
+            }
+        },
+
+        __highlightMult: {
+            get() { return this.____highlightMult },
+            set(v) {
+                this.____highlightMult = v;
+                //multiclass
+                if (!__propertiesAppliedByClass) {
+                    this.__selfProperties.__highlightMult = v;
+                }
+                //unmulticlass
             }
         },
 

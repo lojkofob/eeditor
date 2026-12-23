@@ -156,8 +156,8 @@ function isVisibleInHierarchy(n) {
                 return name;
             };
 
-            t.__subobj = [t];
-            t.__highlightMult = 10;
+            // t.__subobj = [t];
+            // t.____highlightMult = 10; // editor-only, not the node's own value (not saved)
             var da = {
                 text: GetText,
                 data: [],
