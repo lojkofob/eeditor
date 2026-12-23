@@ -2472,6 +2472,49 @@ mergeObj(NodePrototype, {
         return JSON.stringify(this.__toJson(), 1, 4).replace(/    "(\w*)":/g, function (a, b) { return '   ' + b + ':' });
     },
 
+    // the node is a class file root (classes.json: __userData.__save_options.__storeClassNames) or inside one
+    __isInClassesFile() {
+        function isRoot(n) {
+            var s = (n.__userData || 0).__save_options;
+            return s && (s.__storeClassNames || s.__saveExplicitDefaults);
+        }
+        return isRoot(this) || this.__traverseParents(isRoot);
+    },
+
+    // the editor's cross / clear of a property: in a class file the key is removed (undefined) instead of being kept
+    // as its default, so the class stops touching it. Elsewhere nothing changes.
+    __clearExplicitKey(path) {
+        var t = this, sp = t.__selfProperties, a = String(path).split('.'), k = a[0];
+        if (!sp || !t.__isInClassesFile()) return;
+        if (k == '__text') {
+            var tx = sp.__text;
+            if (a.length == 1) {
+                sp.__text = undefined;
+            } else if (tx) {
+                var tk = a[1] == '__colorString' ? '__color' : a[1];
+                if (a.length == 2) {
+                    delete tx[tk];
+                } else if (isObject(tx[tk])) {
+                    delete tx[tk][a[2]];
+                }
+            }
+            return;
+        }
+        if (a.length > 1) return;
+        if (k == '__ofs' || k == '__x' || k == '__y' || k == '__z') {
+            k = '__ofs';
+            t.__explicitBits &= ~7;
+        }
+        if (k == '__scale' || k == '__scaleF' || k == '__scalex' || k == '__scaley') {
+            k = '__scale';
+            t.__explicitBits &= ~48;
+        }
+        if (k == '__visible') {
+            t.__explicitBits &= ~8;
+        }
+        sp[k] = undefined;
+    },
+
     __nodeToJsonPropertiesList__: (function () {
 
         function saveBounds(v) {
@@ -2525,9 +2568,10 @@ mergeObj(NodePrototype, {
             __margin: saveBounds,
             __padding: saveBounds,
 
-            __alpha(v) { if (v != 1) return Number(v.toFixed(2)) },
-            __alphaDeep(v) { if (v != 1) return Number(v.toFixed(2)) },
-            __rotate(v) { if (v != 0) return Number(v.toFixed(2)) },
+            // keep: a class file saves a key set on the node even when it is the default
+            __alpha(v, o, t, keep) { if (keep || v != 1) return Number(v.toFixed(2)) },
+            __alphaDeep(v, o, t, keep) { if (keep || v != 1) return Number(v.toFixed(2)) },
+            __rotate(v, o, t, keep) { if (keep || v != 0) return Number(v.toFixed(2)) },
             __img: [''],
             ha: undefined,
             va: undefined,
@@ -2541,7 +2585,7 @@ mergeObj(NodePrototype, {
 
             cropx(v) { return round(v) },
             cropy(v) { return round(v) },
-            __centerFill(v) { if (v) return 1 },
+            __centerFill(v, o, t, keep) { if (v) return 1; if (keep) return 0 },
             __corner(v) {
                 if (v) {
                     v[0] = Number((v[0] || 0).toFixed(1));
@@ -2561,7 +2605,7 @@ mergeObj(NodePrototype, {
                     return v;
                 }
             },
-            __visible(v) { if (!v) return 0 },
+            __visible(v, o, t, keep) { if (!v) return 0; if (keep) return 1 },
             __blending: [1],
 
             __maxImageSize: undefined,
@@ -2717,7 +2761,21 @@ mergeObj(NodePrototype, {
 
             __selfImgSize: undefined,
 
-            __scale(scale, o) {
+            __scale(scale, o, t, keep) {
+
+                if (scale && keep) {
+                    // class file: the axes set on the node (__explicitBits 16 / 32) or != 1, in the form they were set
+                    var kx = Number(scale.x.toFixed(5)), ky = Number(scale.y.toFixed(5)), kb = t.__explicitBits || 0,
+                        ex = (kb & 16) || kx != 1, ey = (kb & 32) || ky != 1;
+                    if (ex && ey) {
+                        if (kx == ky) o.__scaleF = kx; else o.__scale = [kx, ky];
+                    } else if (ex) {
+                        o.__scalex = kx;
+                    } else if (ey) {
+                        o.__scaley = ky;
+                    }
+                    return;
+                }
 
                 if (scale) {
                     var sx = Number(scale.x.toFixed(5)),
@@ -2760,7 +2818,8 @@ mergeObj(NodePrototype, {
 
     __toJson: (function () {
 
-        function saveShadow(o, shadow) {
+        // keepKeys (class file): the shadow as set on the node - its keys are saved even when they are the default
+        function saveShadow(o, shadow, keepKeys) {
             if (o)
                 if (isObject(o))
                     if (shadow) {
@@ -2770,14 +2829,17 @@ mergeObj(NodePrototype, {
                         var shadowColor = colorToJson(shadow.__color);
                         var shadowAlpha = shadow.__alpha;
                         var sh = {};
-                        if (shadowX) sh.x = shadowX;
-                        if (shadowY) sh.y = shadowY;
-                        if (shadowBlur) sh.__blur = shadowBlur;
-                        if (shadowColor) sh.__color = shadowColor;
-                        if (shadowAlpha != undefined && shadowAlpha != 1) sh.__alpha = shadowAlpha;
+                        var kk = !keepKeys ? 0 : isArray(keepKeys) ? { x: keepKeys[0], y: keepKeys[1], __blur: keepKeys[2], __color: keepKeys[3] } : keepKeys;
+                        if (shadowX || kk.x != undefined) sh.x = shadowX;
+                        if (shadowY || kk.y != undefined) sh.y = shadowY;
+                        if (shadowBlur || kk.__blur != undefined) sh.__blur = shadowBlur;
+                        if (kk.__color != undefined) sh.__color = jsonToColor(shadow.__color).__toJson('#ffffff');
+                        else if (shadowColor) sh.__color = shadowColor;
+                        if (shadowAlpha != undefined && (shadowAlpha != 1 || kk.__alpha != undefined)) sh.__alpha = shadowAlpha;
 
                         if (objectSize(sh) > 0) {
-                            if (sh.__alpha != undefined || shadowColor) {
+                            // a class file keeps an object shadow as an object: [x, y] would also set the axes it omits
+                            if (sh.__alpha != undefined || sh.__color != undefined || (kk && !isArray(keepKeys))) {
                                 o.__shadow = sh;
                             } else {
                                 o.__shadow = [shadowX || 0, shadowY || 0, shadowBlur || 0];
@@ -2861,6 +2923,10 @@ mergeObj(NodePrototype, {
                 mergeObjectDeep(options, t.__userData.__save_options);
             }
 
+            // class file (also one template copied by the editor): a key set on the node is saved even when it is
+            // the default - a class switched on an existing node overrides only the keys it has
+            var keep = t.__isInClassesFile();
+
             if (selfProperties.__eWidth || selfProperties.__eHeight) {
                 selfProperties.__size = undefined;
             }
@@ -2901,7 +2967,7 @@ mergeObj(NodePrototype, {
             var color = selfProperties.__color;
 
             if (color) {
-                color = colorToJson(color);
+                color = keep ? jsonToColor(color).__toJson('#ffffff') : colorToJson(color);
                 if (color !== undefined) o.__color = color;
             }
 
@@ -2935,7 +3001,19 @@ mergeObj(NodePrototype, {
 
             $each(t.__nodeToJsonPropertiesList__, function (defVal, i) {
 
-                if (selfProperties.hasOwnProperty(i)) {
+                var sp = selfProperties[i];
+                if (keep && sp == undefined) {
+                    // set on the node, but not recorded in __selfProperties (the setter records only a change)
+                    if (i == '__visible' && (t.__explicitBits & 8)) sp = t.__visible;
+                    if (i == '__scale' && (t.__explicitBits & 48)) sp = t.__scale;
+                }
+
+                if (keep && sp != undefined && !isFunction(sp)) {
+
+                    val = isFunction(defVal) ? defVal(sp, o, t, 1) : sp;
+                    needSave = val !== undefined;
+
+                } else if (selfProperties.hasOwnProperty(i)) {
 
                     val = saveProp(selfProperties[i], defVal);
                     if (!needSave && selfProperties[i] != undefined) {
@@ -2964,22 +3042,22 @@ mergeObj(NodePrototype, {
 
             var tm = selfProperties.__text;
             if (tm) {
-                o.__text = tm;
+                o.__text = keep ? mergeObj({}, tm) : tm;
                 if (o.__text) {
 
-                    if (t.name != 'e-__defaultTextProperties')
+                    if (!keep && t.name != 'e-__defaultTextProperties')
                         $each(o.__text, function (v, i) {
                             if (v == __defaultTextProperties[i]) {
                                 delete o.__text[i];
                             }
                         });
 
-                    if (o.__text.__italic) o.__text.__italic = 1; else delete o.__text.__italic;
-                    if (o.__text.__smallCaps) o.__text.__smallCaps = 1; else delete o.__text.__smallCaps;
+                    if (o.__text.__italic) o.__text.__italic = 1; else if (keep && o.__text.__italic != undefined) o.__text.__italic = 0; else delete o.__text.__italic;
+                    if (o.__text.__smallCaps) o.__text.__smallCaps = 1; else if (keep && o.__text.__smallCaps != undefined) o.__text.__smallCaps = 0; else delete o.__text.__smallCaps;
 
                     var tc = o.__text.__color;
                     if (tc != undefined) {
-                        tc = colorToJson(tc);
+                        tc = keep ? jsonToColor(tc).__toJson('#ffffff') : colorToJson(tc);
                         if (tc !== undefined) {
                             o.__text.__color = tc;
                         }
@@ -2988,7 +3066,7 @@ mergeObj(NodePrototype, {
                         }
                     }
 
-                    if (o.__text.__text === '')
+                    if (o.__text.__text === '' && !keep)
                         delete o.__text.__text;
 
                     var numerics = {
@@ -3002,7 +3080,7 @@ mergeObj(NodePrototype, {
 
 
                     if (o.__text.__shader)
-                        if (o.__text.__shader == 'base' || isObject(o.__text.__shader)) {
+                        if ((o.__text.__shader == 'base' && !keep) || isObject(o.__text.__shader)) {
                             delete o.__text.__shader;
                         }
 
@@ -3024,7 +3102,7 @@ mergeObj(NodePrototype, {
                     if (o.__text.__autowrap) o.__text.__autowrap = 1;
                     if (o.__text.__autodots) o.__text.__autodots = 1;
 
-                    saveShadow(o.__text, t.__textMesh.__shadow);
+                    saveShadow(o.__text, t.__textMesh.__shadow, keep && tm.__shadow);
 
                     delete o.__text.__colorString;
                 }
@@ -3038,7 +3116,25 @@ mergeObj(NodePrototype, {
             }
 
 
-            var ofs = selfProperties.__ofs;
+            var ofs = selfProperties.__ofs, eb = keep ? (t.__explicitBits || 0) & 7 : 0;
+            if (eb) {
+                // class file: the axes set on the node (__explicitBits 1 / 2 / 4, zero included) and the non-zero ones;
+                // __ofs sets x, y and z, __x / __y / __z one axis
+                var ov = ofs || t.__offset, oa = [round(ov.x), round(ov.y), round(ov.z)];
+                if (ofs) eb |= (oa[0] ? 1 : 0) | (oa[1] ? 2 : 0) | (oa[2] ? 4 : 0);
+                if (eb == 1) o.__x = oa[0]; else
+                    if (eb == 2) o.__y = oa[1]; else
+                        if (eb == 4) o.__z = oa[2]; else
+                            if (eb == 7) {
+                                while (oa.length > 2 && !oa[oa.length - 1]) oa.pop();
+                                o.__ofs = oa;
+                            } else {
+                                if (eb & 1) o.__x = oa[0];
+                                if (eb & 2) o.__y = oa[1];
+                                if (eb & 4) o.__z = oa[2];
+                            }
+                ofs = 0;
+            }
             if (ofs) {
                 var x = round(ofs.x),
                     y = round(ofs.y),
@@ -3479,6 +3575,11 @@ var NodeCloneProperties = {
 
         __x: {
             get() { return this.__offset.x; }, set(v) {
+                //multiclass
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 1; // set on the node: read only by __toJson of a class file
+                //undebug
+                //unmulticlass
                 if (v != this.__offset.x) {
                     this.__offset.x = v;
                     this.____markDirtyMatrix();
@@ -3490,6 +3591,11 @@ var NodeCloneProperties = {
         },
         __y: {
             get() { return this.__offset.y; }, set(v) {
+                //multiclass
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 2;
+                //undebug
+                //unmulticlass
                 if (v != this.__offset.y) {
                     this.__offset.y = v;
                     this.____markDirtyMatrix();
@@ -3502,6 +3608,11 @@ var NodeCloneProperties = {
 
         __z: {
             get() { return this.__offset.z; }, set(v) {
+                //multiclass
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 4;
+                //undebug
+                //unmulticlass
                 if (this.__offset.z != v) {
                     this.__offset.z = v;
                     this.__matrixNeedsUpdate = this.__matrixWorldNeedsUpdate = 1;
@@ -3516,6 +3627,11 @@ var NodeCloneProperties = {
         __ofs: { // offset
             get() { return this.__offset; },
             set(v) {
+                //multiclass
+                //debug
+                if (!__propertiesAppliedByClass && v != undefined) this.__explicitBits |= 7; // __ofs sets x, y and z
+                //undebug
+                //unmulticlass
                 var tofs = this.__offset; v = v || 0;
                 if (isArray(v)) { v = { x: v[0], y: v[1], z: v[2] }; }
                 var zchanged = (tofs.z != v.z || 0);
@@ -3544,6 +3660,9 @@ var NodeCloneProperties = {
                 this.____scale.x = v; this.__matrixNeedsUpdate = 1;
                 //multiclass
                 if (!__propertiesAppliedByClass) this.__selfProperties.__scale = this.____scale.__clone();
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 16;
+                //undebug
                 //unmulticlass
             }
         },
@@ -3552,6 +3671,9 @@ var NodeCloneProperties = {
                 this.____scale.y = v; this.__matrixNeedsUpdate = 1;
                 //multiclass
                 if (!__propertiesAppliedByClass) this.__selfProperties.__scale = this.____scale.__clone();
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 32;
+                //undebug
                 //unmulticlass
             }
         },
@@ -3631,6 +3753,9 @@ var NodeCloneProperties = {
                 this.____scale.set(v, v, v); this.__matrixNeedsUpdate = 1;
                 //multiclass
                 if (!__propertiesAppliedByClass) this.__selfProperties.__scale = this.____scale.__clone();
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 48;
+                //undebug
                 //unmulticlass
             }
         },
@@ -3654,6 +3779,9 @@ var NodeCloneProperties = {
 
                 //multiclass
                 if (!__propertiesAppliedByClass) this.__selfProperties.__scale = this.____scale.__clone();
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 48;
+                //undebug
                 //unmulticlass
             }
         },
@@ -4337,6 +4465,11 @@ var NodeCloneProperties = {
         __visible: {
             get() { return this.____visible; },
             set(v) {
+                //multiclass
+                //debug
+                if (!__propertiesAppliedByClass) this.__explicitBits |= 8;
+                //undebug
+                //unmulticlass
                 if (this.____visible != v) {
                     this.____visible = v;
                     this.__dirty = 3;

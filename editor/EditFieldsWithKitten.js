@@ -937,7 +937,9 @@ var EditFieldsWithKitten = {
 
                     invokeEventWithKitten('set', o, {
                         withHistory: 1,
-                        object: n.__bindedObject
+                        object: n.__bindedObject,
+                        // a cross (e-btn-x): in a class file the key is removed instead of being set to the default
+                        __clearKey: this.__operation == 'set' && String(this.__class || '').indexOf('btn-x') >= 0
                     });
 
                     return 1;

@@ -489,6 +489,9 @@ var EditorEventsWithKitten = {
 
                 setPropVal(obj, i, ddd[i], params);
 
+                // a cross / clear: in a class file the key is removed (the class stops touching it)
+                if (params.__clearKey && obj.__clearExplicitKey) obj.__clearExplicitKey(i);
+
             }
 
         }
@@ -709,7 +712,7 @@ var EditorEventsWithKitten = {
     },
 
     'Edit.clearOffset': function () {
-        invokeEventWithKitten('set', { __ofs: null });
+        invokeEventWithKitten('set', { __ofs: null }, { __clearKey: 1 });
     },
 
 

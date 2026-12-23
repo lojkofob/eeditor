@@ -113,7 +113,18 @@ var __properties_setters__ = {
             o.__text = undefined;
         }
         else {
-            var value = o.__text ? mergeObj({}, o.__text.__p) : {};
+            // a class file saves the text keys set on the node (a switched class overrides only them), so there the
+            // value is built from those keys, not from every property of the text mesh; elsewhere nothing changes
+            var inClassesFile = o.__isInClassesFile && o.__isInClassesFile();
+            var value = inClassesFile ? mergeObj({}, o.__selfProperties.__text || {}) : o.__text ? mergeObj({}, o.__text.__p) : {};
+
+            if (inClassesFile && a[1] == '__colorString') {
+                // one key for the colour: __colorString would leave the old __color in the saved keys
+                a = a.slice();
+                a[1] = '__color';
+                delete value.__colorString;
+                if (v && v.__isColor) v = v.__toJson('#ffffff');
+            }
 
             if (a[2]) {
                 if (a[1] == '__shadow' && isArray(value.__shadow)) {
@@ -128,6 +139,12 @@ var __properties_setters__ = {
                     v = colorToJson(v);
 
                 goDeeperSet(value, a, d + 1, v);
+            } else if (inClassesFile && v == undefined) {
+                // cross in a class file: the key is removed; the mesh shows the default until the layout is reopened
+                delete value[a[1]];
+                var reset = {};
+                reset[a[1]] = a[1] == '__shadow' ? null : __defaultTextProperties[a[1]];
+                if (o.__textMesh) o.__textMesh.__init(reset);
             } else {
                 value[a[1]] = v;
             }
