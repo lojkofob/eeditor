@@ -94,6 +94,8 @@ function ProjectWithKitten(name, onLoad) {
 
                         mergeObjectDeep(_this, r);
 
+                        _this.options.__allServerPath = '../projects/' + name + '/';
+                        
                         needc++;
 
                         continueLoading();
